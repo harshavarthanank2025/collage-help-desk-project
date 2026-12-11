@@ -1,3 +1,5 @@
+import os
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY")
 from pathlib import Path
 
 from flask import Flask, jsonify
