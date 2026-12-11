@@ -77,5 +77,19 @@ def home():
         session.clear()
         return redirect(url_for("auth.login"))
 
-    return f"Signed in successfully as {user['name']} ({user['role']})."
+    return render_template(
+        "home.html",
+        name=user["name"],
+        role=user["role"],
+        csrf_token=session.get("csrf_token", ""),
+    )
+@bp.post("/logout")
+def logout():
+    sent_token = request.form.get("csrf_token", "")
+    expected_token = session.get("csrf_token", "")
 
+    if not hmac.compare_digest(sent_token, expected_token):
+        abort(403)
+
+    session.clear()
+    return redirect(url_for("auth.login"))
