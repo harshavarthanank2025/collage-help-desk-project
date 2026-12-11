@@ -36,8 +36,18 @@
     <h2>Existing accounts</h2>
     <ul>
       {% for user in users %}
-        <li>{{ user.name }} — {{ user.email }} — {{ user.role }}
-          — {% if user.active %}Active{% else %}Inactive{% endif %}
+        <li>
+          {{ user.name }} - {{ user.email }} - {{ user.role }} -
+          {% if user.active %}Active{% else %}Inactive{% endif %}
+
+          <form method="post" action="/admin/users/{{ user.id }}/active">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="active"
+                   value="{% if user.active %}0{% else %}1{% endif %}">
+            <button type="submit">
+              {% if user.active %}Deactivate{% else %}Activate{% endif %}
+            </button>
+          </form>
         </li>
       {% else %}
         <li>No student or staff accounts yet.</li>

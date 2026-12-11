@@ -199,3 +199,53 @@ def users_page():
         error=error,
     )
 
+@bp.post("/admin/users/<int:user_id>/active")
+def change_user_active(user_id):
+    if require_admin() is None:
+        return redirect("/login")
+
+    sent_token = request.form.get("csrf_token", "")
+    if not hmac.compare_digest(sent_token, session.get("csrf_token", "")):
+        abort(403)
+
+    active_raw = request.form.get("active", "")
+    if active_raw not in ("0", "1"):
+        abort(400)
+
+    new_active = int(active_raw)
+    db = get_db()
+    db.execute("BEGIN IMMEDIATE")
+
+    target = db.execute(
+        "SELECT role FROM users WHERE id = ?", (user_id,)
+    ).fetchone()
+
+    if target is None or target["role"] not in ("student", "staff"):
+        db.rollback()
+        abort(404)
+
+    if new_active == 0 and target["role"] == "staff":
+        open_work = db.execute(
+            """
+            SELECT COUNT(*) AS total FROM tickets
+            WHERE assigned_staff_id = ?
+              AND status IN ('open', 'in_progress')
+            """,
+            (user_id,),
+        ).fetchone()["total"]
+
+        if open_work:
+            db.rollback()
+            abort(409)
+
+    db.execute(
+        """
+        UPDATE users
+        SET active = ?, session_version = session_version + 1
+        WHERE id = ?
+        """,
+        (new_active, user_id),
+    )
+    db.commit()
+
+    return redirect("/admin/users")
