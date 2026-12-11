@@ -1,3 +1,4 @@
+from .admin import bp as admin_bp
 import os
 from datetime import timedelta
 from pathlib import Path
@@ -20,6 +21,7 @@ def create_app():
 
     db.init_app(app)
     app.register_blueprint(auth_bp)
+    app.register_blueprint(admin_bp)
 
     @app.get("/healthz")
     def healthz():
