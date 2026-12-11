@@ -3,7 +3,7 @@ import secrets
 import time
 
 from flask import Blueprint, abort, redirect, render_template, request, session, url_for
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from .db import get_db
 
@@ -93,3 +93,62 @@ def logout():
 
     session.clear()
     return redirect(url_for("auth.login"))
+
+@bp.route("/account/password", methods=["GET", "POST"])
+def change_password():
+    user_id = session.get("user_id")
+    if user_id is None:
+        return redirect(url_for("auth.login"))
+
+    user = get_db().execute(
+        "SELECT * FROM users WHERE id = ?", (user_id,)
+    ).fetchone()
+
+    if (
+        user is None
+        or not user["active"]
+        or user["session_version"] != session.get("session_version")
+    ):
+        session.clear()
+        return redirect(url_for("auth.login"))
+
+    token = session.get("csrf_token") or new_csrf_token()
+    error = None
+
+    if request.method == "POST":
+        sent_token = request.form.get("csrf_token", "")
+        if not hmac.compare_digest(sent_token, session.get("csrf_token", "")):
+            abort(403)
+
+        current_password = request.form.get("current_password", "")
+        new_password = request.form.get("new_password", "")
+        confirmation = request.form.get("new_password_confirm", "")
+
+        if not check_password_hash(user["password_hash"], current_password):
+            error = "Current password is incorrect."
+        elif not 12 <= len(new_password) <= 128:
+            error = "New password must be 12 to 128 characters."
+        elif new_password != confirmation:
+            error = "New passwords do not match."
+        else:
+            new_version = user["session_version"] + 1
+            get_db().execute(
+                """
+                UPDATE users
+                SET password_hash = ?, must_change_password = 0,
+                    session_version = ?
+                WHERE id = ?
+                """,
+                (generate_password_hash(new_password), new_version, user_id),
+            )
+            get_db().commit()
+
+            session.clear()
+            session["user_id"] = user_id
+            session["session_version"] = new_version
+            session["signed_in_at"] = time.time()
+            session.permanent = True
+            new_csrf_token()
+            return redirect(url_for("auth.home"))
+
+    return render_template("password.html", csrf_token=token, error=error)
