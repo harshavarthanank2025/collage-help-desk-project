@@ -1,23 +1,28 @@
 import os
-app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY")
+from datetime import timedelta
 from pathlib import Path
 
 from flask import Flask, jsonify
 
 from . import db
+from .auth import bp as auth_bp
 
 
 def create_app():
     app = Flask(__name__)
+    app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY")
+    app.config["SESSION_COOKIE_HTTPONLY"] = True
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+    app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=8)
 
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
     app.config["DATABASE"] = str(Path(app.instance_path) / "helpdesk.sqlite3")
 
     db.init_app(app)
+    app.register_blueprint(auth_bp)
 
     @app.get("/healthz")
     def healthz():
         return jsonify(status="ok")
 
     return app
-
