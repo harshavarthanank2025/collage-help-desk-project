@@ -24,7 +24,7 @@ def close_db(_error=None):
 
 def init_db():
     db = get_db()
-    schema_path = Path(current_app.root_path) / "schema.sql"
+    schema_path = Path(current_app.root_path) / "database" / "schema.sql"
     db.executescript(schema_path.read_text(encoding="utf-8"))
 
     categories = ["Facilities", "IT", "Library", "Hostel", "Other"]

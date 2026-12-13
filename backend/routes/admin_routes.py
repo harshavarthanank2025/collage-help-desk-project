@@ -5,7 +5,7 @@ import sqlite3
 from flask import Blueprint, abort, redirect, render_template, request, session
 from werkzeug.security import generate_password_hash
 
-from .db import get_db
+from ..database.db import get_db
 
 bp = Blueprint("admin", __name__)
 
@@ -105,7 +105,7 @@ import sqlite3
 from flask import Blueprint, abort, redirect, render_template, request, session
 from werkzeug.security import generate_password_hash
 
-from .db import get_db
+from ..database.db import get_db
 
 bp = Blueprint("admin", __name__)
 

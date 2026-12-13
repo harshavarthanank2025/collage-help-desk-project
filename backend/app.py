@@ -1,12 +1,12 @@
-from .admin import bp as admin_bp
+from .routes.admin_routes import bp as admin_bp
 import os
 from datetime import timedelta
 from pathlib import Path
 
 from flask import Flask, jsonify
 
-from . import db
-from .auth import bp as auth_bp
+from .database import db
+from .routes.auth_routes import bp as auth_bp
 
 
 def create_app():
@@ -16,8 +16,9 @@ def create_app():
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
     app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=8)
 
-    Path(app.instance_path).mkdir(parents=True, exist_ok=True)
-    app.config["DATABASE"] = str(Path(app.instance_path) / "helpdesk.sqlite3")
+    database_path = Path(app.root_path).parent / "instance" / "helpdesk.sqlite3"
+    database_path.parent.mkdir(parents=True, exist_ok=True)
+    app.config["DATABASE"] = str(database_path)
 
     db.init_app(app)
     app.register_blueprint(auth_bp)
