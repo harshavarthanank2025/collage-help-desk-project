@@ -1,8 +1,8 @@
-from .database import db    app.config.from_object(Config)
 from .routes.admin_routes import bp as admin_bp
 import os
 from datetime import timedelta
 from pathlib import Path
+from .config import Config
 
 from flask import Flask, jsonify
 
