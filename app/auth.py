@@ -78,7 +78,7 @@ def home():
         return redirect(url_for("auth.login"))
 
     return render_template(
-        "home.html",
+        "index.html",
         name=user["name"],
         role=user["role"],
         csrf_token=session.get("csrf_token", ""),
@@ -151,4 +151,4 @@ def change_password():
             new_csrf_token()
             return redirect(url_for("auth.home"))
 
-    return render_template("password.html", csrf_token=token, error=error)
+    return render_template("change_password.html", csrf_token=token, error=error)

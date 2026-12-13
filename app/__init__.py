@@ -10,7 +10,7 @@ from .auth import bp as auth_bp
 
 
 def create_app():
-    app = Flask(__name__)
+    app = Flask(__name__, template_folder="../frontend/templates", static_folder="../frontend/static")
     app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY")
     app.config["SESSION_COOKIE_HTTPONLY"] = True
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
