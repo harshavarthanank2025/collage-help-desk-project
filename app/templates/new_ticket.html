@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New ticket - College Helpdesk</title>
+</head>
+<body>
+  <main>
+    <h1>Report a campus issue</h1>
+    <p role="alert">{{ error or "" }}</p>
+
+    <form method="post" action="/tickets/new">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <label for="category_id">Category</label>
+      <select id="category_id" name="category_id" required>
+        {% for category in categories %}
+          <option value="{{ category.id }}">{{ category.name }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="subject">Subject</label>
+      <input id="subject" name="subject" minlength="5" maxlength="100" required>
+
+      <label for="description">Description</label>
+      <textarea id="description" name="description"
+                minlength="10" maxlength="2000" required></textarea>
+
+      <button type="submit">Submit ticket</button>
+    </form>
+  </main>
+</body>
+</html>
