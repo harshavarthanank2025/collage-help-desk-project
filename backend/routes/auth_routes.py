@@ -1,11 +1,13 @@
 import hmac
+import sqlite3
 import secrets
 import time
 
 from flask import Blueprint, abort, redirect, render_template, request, session, url_for
-from werkzeug.security import check_password_hash, generate_password_hash
-
 from ..database.db import get_db
+from ..services.auth_service import hash_password, verify_password
+from ..services.user_service import create_user, normalize_email
+from ..utils.validators import valid_email, valid_name, valid_password
 
 bp = Blueprint("auth", __name__)
 
@@ -20,13 +22,15 @@ def new_csrf_token():
 def login():
     token = session.get("csrf_token") or new_csrf_token()
     error = None
+    registered = request.args.get("registered") == "1"
 
     if request.method == "POST":
         sent_token = request.form.get("csrf_token", "")
-        if not hmac.compare_digest(sent_token, session.get("csrf_token", "")):
+        expected_token = session.get("csrf_token", "")
+        if not expected_token or not hmac.compare_digest(sent_token, expected_token):
             abort(403)
 
-        email = request.form.get("email", "").strip().lower()
+        email = normalize_email(request.form.get("email", ""))
         password = request.form.get("password", "")
 
         user = get_db().execute(
@@ -36,11 +40,11 @@ def login():
         if (
             user is None
             or not user["active"]
-            or not check_password_hash(user["password_hash"], password)
+            or not verify_password(user["password_hash"], password)
         ):
             error = "Invalid email or password."
             return render_template(
-                "login.html", csrf_token=token, error=error
+                "login.html", csrf_token=token, error=error, registered=False
             )
 
         session.clear()
@@ -55,7 +59,39 @@ def login():
 
         return redirect(url_for("auth.home"))
 
-    return render_template("login.html", csrf_token=token, error=error)
+    return render_template(
+        "login.html", csrf_token=token, error=error, registered=registered
+    )
+
+
+@bp.route("/register", methods=["GET", "POST"])
+def register():
+    token = session.get("csrf_token") or new_csrf_token()
+    error = None
+    if request.method == "POST":
+        sent_token = request.form.get("csrf_token", "")
+        expected_token = session.get("csrf_token", "")
+        if not expected_token or not hmac.compare_digest(sent_token, expected_token):
+            abort(403)
+        name = request.form.get("name", "").strip()
+        email = normalize_email(request.form.get("email", ""))
+        password = request.form.get("password", "")
+        confirmation = request.form.get("password_confirm", "")
+        if not valid_name(name):
+            error = "Name must be 1 to 100 characters."
+        elif not valid_email(email):
+            error = "Enter a valid email address."
+        elif not valid_password(password):
+            error = "Password must be 12 to 128 characters."
+        elif password != confirmation:
+            error = "Passwords do not match."
+        else:
+            try:
+                create_user(get_db(), name, email, password, "student", False)
+                return redirect(url_for("auth.login", registered="1"))
+            except sqlite3.IntegrityError:
+                error = "An account with that email already exists."
+    return render_template("register.html", csrf_token=token, error=error)
 
 
 @bp.get("/")
@@ -88,7 +124,7 @@ def logout():
     sent_token = request.form.get("csrf_token", "")
     expected_token = session.get("csrf_token", "")
 
-    if not hmac.compare_digest(sent_token, expected_token):
+    if not expected_token or not hmac.compare_digest(sent_token, expected_token):
         abort(403)
 
     session.clear()
@@ -117,16 +153,17 @@ def change_password():
 
     if request.method == "POST":
         sent_token = request.form.get("csrf_token", "")
-        if not hmac.compare_digest(sent_token, session.get("csrf_token", "")):
+        expected_token = session.get("csrf_token", "")
+        if not expected_token or not hmac.compare_digest(sent_token, expected_token):
             abort(403)
 
         current_password = request.form.get("current_password", "")
         new_password = request.form.get("new_password", "")
         confirmation = request.form.get("new_password_confirm", "")
 
-        if not check_password_hash(user["password_hash"], current_password):
+        if not verify_password(user["password_hash"], current_password):
             error = "Current password is incorrect."
-        elif not 12 <= len(new_password) <= 128:
+        elif not valid_password(new_password):
             error = "New password must be 12 to 128 characters."
         elif new_password != confirmation:
             error = "New passwords do not match."
@@ -139,7 +176,7 @@ def change_password():
                     session_version = ?
                 WHERE id = ?
                 """,
-                (generate_password_hash(new_password), new_version, user_id),
+                (hash_password(new_password), new_version, user_id),
             )
             get_db().commit()
 

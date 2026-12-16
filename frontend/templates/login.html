@@ -4,11 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sign in - College Helpdesk</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
 </head>
 <body>
   <main>
     <h1>College Helpdesk</h1>
     <h2>Sign in</h2>
+    {% if registered %}<p class="flash success" role="status">Account created. You can sign in now.</p>{% endif %}
     <p role="alert">{{ error or "" }}</p>
 
     <form method="post" action="/login">
@@ -22,6 +25,7 @@
 
       <button type="submit">Sign in</button>
     </form>
+    <p>New student? <a href="{{ url_for('auth.register') }}">Create an account</a>.</p>
   </main>
 </body>
 </html>

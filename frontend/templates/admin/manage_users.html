@@ -4,9 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Manage users - College Helpdesk</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
   <main>
+    <nav class="top-nav"><a href="/admin/dashboard">Dashboard</a><a href="/admin/tickets">Manage tickets</a><a href="/admin/categories">Categories</a><a href="/admin/users">Users</a><a href="/account/password">Change password</a><form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button>Sign out</button></form></nav>{% include 'components/messages.html' %}
     <h1>Manage student and staff accounts</h1>
     <p role="alert">{{ error or "" }}</p>
 

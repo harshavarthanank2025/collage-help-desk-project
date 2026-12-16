@@ -1,0 +1,9 @@
+<aside class="sidebar" aria-label="Helpdesk navigation">
+  {% if signed_in_user and signed_in_user.role == 'admin' %}
+    <a href="/admin/dashboard">Dashboard</a><a href="/admin/tickets">Tickets</a><a href="/admin/categories">Categories</a><a href="/admin/users">Users</a>
+  {% elif signed_in_user and signed_in_user.role == 'staff' %}
+    <a href="/staff/dashboard">Dashboard</a><a href="/staff/tickets">Assigned tickets</a>
+  {% elif signed_in_user %}
+    <a href="/student/dashboard">Dashboard</a><a href="/tickets/new">Report an issue</a><a href="/student/tickets">My tickets</a>
+  {% endif %}
+</aside>

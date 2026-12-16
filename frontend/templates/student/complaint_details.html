@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ticket #{{ ticket.id }} - College Helpdesk</title><link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"></head>
+<body><main class="container">
+  <nav class="top-nav"><a href="/student/dashboard">Dashboard</a><a href="/tickets/new">Report an issue</a><a href="/student/tickets">My tickets</a><a href="/account/password">Change password</a><form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button>Sign out</button></form></nav>{% include 'components/messages.html' %}
+  <p><a href="/student/tickets">← My tickets</a></p><h1>Ticket #{{ ticket.id }}: {{ ticket.subject }}</h1>
+  <dl class="details"><dt>Category</dt><dd>{{ ticket.category }}</dd><dt>Status</dt><dd><span class="badge status-{{ ticket.status }}">{{ ticket.status|replace('_', ' ')|title }}</span></dd><dt>Assigned staff</dt><dd>{{ ticket.staff_name or 'Not assigned yet' }}</dd><dt>Created</dt><dd>{{ ticket.created_at }}</dd></dl>
+  <h2>Description</h2><p class="preserve-lines">{{ ticket.description }}</p>
+  <h2>Updates</h2>{% if events %}<ol class="timeline">{% for event in events %}<li><strong>{{ event.event_type|replace('_', ' ')|title }}</strong> · {{ event.actor_name }} · {{ event.created_at }}{% if event.to_status %}<div>{{ event.from_status or 'New' }} → {{ event.to_status }}</div>{% endif %}{% if event.note %}<p>{{ event.note }}</p>{% endif %}</li>{% endfor %}</ol>{% else %}<p>No updates yet.</p>{% endif %}
+  <h2>Comments</h2>{% for comment in comments %}<article class="comment"><strong>{{ comment.author_name }} ({{ comment.author_role }})</strong><time>{{ comment.created_at }}</time><p class="preserve-lines">{{ comment.body }}</p></article>{% else %}<p>No comments yet.</p>{% endfor %}
+  {% if ticket.status != 'closed' %}<form method="post" class="card"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label for="body">Add a comment</label><textarea id="body" name="body" maxlength="2000" required></textarea><button type="submit">Post comment</button></form>{% endif %}
+</main></body></html>

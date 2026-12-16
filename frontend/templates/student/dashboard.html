@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Student dashboard - College Helpdesk</title><link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"></head>
+<body><main class="container">
+  <nav class="top-nav"><a href="/student/dashboard">Dashboard</a><a href="/tickets/new">Report an issue</a><a href="/student/tickets">My tickets</a><a href="/account/password">Change password</a><form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button>Sign out</button></form></nav>{% include 'components/messages.html' %}
+  <h1>Welcome, {{ user.name }}</h1><p>Track your campus helpdesk requests here.</p>
+  <p><a class="button" href="/tickets/new">Report a campus issue</a></p>
+  <h2>Recent tickets</h2>
+  {% if tickets %}<div class="table-wrap"><table><thead><tr><th>Ticket</th><th>Category</th><th>Status</th><th>Last updated</th></tr></thead><tbody>{% for ticket in tickets %}<tr><td><a href="{{ url_for('student.ticket_detail', ticket_id=ticket.id) }}">#{{ ticket.id }} · {{ ticket.subject }}</a></td><td>{{ ticket.category }}</td><td><span class="badge status-{{ ticket.status }}">{{ ticket.status|replace('_', ' ')|title }}</span></td><td>{{ ticket.updated_at }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p>You haven’t submitted any tickets yet.</p>{% endif %}
+</main></body></html>

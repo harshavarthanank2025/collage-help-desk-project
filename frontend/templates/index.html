@@ -1,19 +1,15 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>College Helpdesk</title>
-</head>
-<body>
-  <main>
-    <h1>College Helpdesk</h1>
-    <p>Signed in as {{ name }} ({{ role }}).</p>
-
-    <form method="post" action="/logout">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <button type="submit">Sign out</button>
-    </form>
-  </main>
-</body>
-</html>
+{% extends 'base.html' %}
+{% block title %}College Helpdesk{% endblock %}
+{% block content %}
+  <section class="welcome">
+    <h1>Welcome, {{ name }}</h1>
+    <p>You are signed in as <strong>{{ role|title }}</strong>.</p>
+    {% if role == 'admin' %}
+      <p><a class="button" href="/admin/dashboard">Open admin dashboard</a></p>
+    {% elif role == 'staff' %}
+      <p><a class="button" href="/staff/dashboard">Open staff dashboard</a></p>
+    {% else %}
+      <p><a class="button" href="/student/dashboard">Open student dashboard</a></p>
+    {% endif %}
+  </section>
+{% endblock %}

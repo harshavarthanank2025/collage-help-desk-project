@@ -3,7 +3,12 @@ from pathlib import Path
 
 import click
 from flask import current_app, g
-from werkzeug.security import generate_password_hash
+
+from ..services.auth_service import hash_password
+from ..utils.validators import valid_name, valid_email, valid_password
+from ..services.user_service import normalize_email
+
+from .seed import seed_categories
 
 
 def get_db():
@@ -27,11 +32,7 @@ def init_db():
     schema_path = Path(current_app.root_path) / "database" / "schema.sql"
     db.executescript(schema_path.read_text(encoding="utf-8"))
 
-    categories = ["Facilities", "IT", "Library", "Hostel", "Other"]
-    db.executemany(
-        "INSERT OR IGNORE INTO categories (name) VALUES (?)",
-        [(name,) for name in categories],
-    )
+    seed_categories(db)
     db.commit()
 
 
@@ -44,16 +45,16 @@ def init_db_command():
 @click.command("create-admin")
 def create_admin_command():
     name = click.prompt("Admin name").strip()
-    email = click.prompt("Admin email").strip().lower()
+    email = normalize_email(click.prompt("Admin email"))
     password = click.prompt(
         "Admin password",
         hide_input=True,
         confirmation_prompt=True,
     )
 
-    if not name or not email:
+    if not valid_name(name) or not valid_email(email):
         raise click.ClickException("Name and email are required.")
-    if not 12 <= len(password) <= 128:
+    if not valid_password(password):
         raise click.ClickException("Password must be 12 to 128 characters.")
 
     db = get_db()
@@ -65,7 +66,7 @@ def create_admin_command():
                  must_change_password, created_at)
             VALUES (?, ?, ?, 'admin', 1, 0, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
             """,
-            (name, email, generate_password_hash(password)),
+            (name, email, hash_password(password)),
         )
         db.commit()
     except sqlite3.IntegrityError:
